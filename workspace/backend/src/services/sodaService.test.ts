@@ -24,16 +24,16 @@ describe('SodaService.transformarConvocatoria', () => {
   it('transforma campos de SODA a formato interno', async () => {
     mockSodaResponse([
       {
-        id_contrato: 'SECOP-001',
-        entidad: 'Ministerio',
-        descripcion_del_proceso: 'Construccion',
-        estado: 'Activo',
-        fecha_de_publicacion: '2026-01-01',
-        fecha_de_recepcion_de: '2026-06-01',
-        valor_total_del_contrato: '500000',
+        id_del_proceso: 'SECOP-001',
+        nombre_de_la_unidad_de: 'Ministerio',
+        descripci_n_del_procedimiento: 'Construccion',
+        estado_del_procedimiento: 'Activo',
+        fecha_de_publicacion_del: '2026-01-01',
+        fecha_de_ultima_publicaci: '2026-06-01',
+        precio_base: '500000',
         modalidad_de_contratacion: 'Licitacion',
-        ciudad: 'Bogota',
-        departamento: 'Cundinamarca',
+        ciudad_de_la_unidad_de: 'Bogota',
+        departamento_entidad: 'Cundinamarca',
       },
     ]);
 
@@ -90,7 +90,7 @@ describe('SodaService.fetchConvocatorias', () => {
     await svc.fetchConvocatorias({ page: 1, limit: 20, estado: 'Activo' });
 
     const calledUrl = mockFetch.mock.calls[0][0] as string;
-    expect(calledUrl).toContain("estado='Activo'");
+    expect(calledUrl).toContain(encodeURIComponent("estado_del_procedimiento='Activo'"));
   });
 
   it('agrega busqueda por texto libre', async () => {
@@ -104,8 +104,8 @@ describe('SodaService.fetchConvocatorias', () => {
   });
 
   it('cachea resultados y no llama fetch dos veces', async () => {
-    mockSodaResponse([{ id_contrato: 'C1' }]);
-    mockSodaResponse([{ id_contrato: 'C1' }]);
+    mockSodaResponse([{ id_del_proceso: 'C1' }]);
+    mockSodaResponse([{ id_del_proceso: 'C1' }]);
 
     const svc = createService();
     await svc.fetchConvocatorias({ page: 1, limit: 20 });
@@ -122,7 +122,7 @@ describe('SodaService.fetchConvocatoriaById', () => {
   });
 
   it('retorna convocatoria por id', async () => {
-    mockSodaResponse([{ id_contrato: 'SECOP-999', entidad: 'Test' }]);
+    mockSodaResponse([{ id_del_proceso: 'SECOP-999', entidad: 'Test' }]);
 
     const svc = createService();
     const result = await svc.fetchConvocatoriaById('SECOP-999');
@@ -141,8 +141,8 @@ describe('SodaService.fetchConvocatoriaById', () => {
   });
 
   it('no cachea resultados de detalle', async () => {
-    mockSodaResponse([{ id_contrato: 'X' }]);
-    mockSodaResponse([{ id_contrato: 'X' }]);
+    mockSodaResponse([{ id_del_proceso: 'X' }]);
+    mockSodaResponse([{ id_del_proceso: 'X' }]);
 
     const svc = createService();
     await svc.fetchConvocatoriaById('X');

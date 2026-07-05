@@ -96,7 +96,7 @@ export class SodaService {
   }
 
   async fetchConvocatoriaById(id: string): Promise<ConvocatoriaInterna | null> {
-    const url = `${config.soda.baseUrl}?$where=id_del_proceso='${encodeURIComponent(id)}'`;
+    const url = `${config.soda.baseUrl}?$where=${encodeURIComponent(`id_del_proceso='${id}'`)}`;
 
     try {
       const controller = new AbortController();
@@ -127,7 +127,7 @@ export class SodaService {
 
     parts.push(`$limit=${params.limit}`);
     parts.push(`$offset=${(params.page - 1) * params.limit}`);
-    parts.push(`$order=fecha_de_publicacion_del DESC`);
+    parts.push(`$order=fecha_de_publicacion_del%20DESC`);
 
     if (params.estado) {
       where.push(`estado_del_procedimiento='${params.estado.replace(/'/g, "''")}'`);
@@ -143,7 +143,7 @@ export class SodaService {
     }
 
     if (where.length > 0) {
-      parts.push(`$where=${where.join(' AND ')}`);
+      parts.push(`$where=${encodeURIComponent(where.join(' AND '))}`);
     }
 
     if (params.q) {
