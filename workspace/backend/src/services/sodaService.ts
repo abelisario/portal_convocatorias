@@ -37,16 +37,16 @@ interface SodaQueryParams {
 
 function transformarConvocatoria(item: Record<string, unknown>): ConvocatoriaInterna {
   return {
-    id: (item.id_contrato as string) ?? null,
-    entidad: (item.entidad as string) ?? 'Sin especificar',
-    descripcion: (item.descripcion_del_proceso as string) ?? '',
-    estado: (item.estado as string) ?? 'Desconocido',
-    fechaPublicacion: (item.fecha_de_publicacion as string) ?? null,
-    fechaLimite: (item.fecha_de_recepcion_de as string) ?? null,
-    valor: parseFloat(item.valor_total_del_contrato as string) || null,
+    id: (item.id_del_proceso as string) ?? null,
+    entidad: (item.nombre_de_la_unidad_de as string) ?? (item.entidad as string) ?? 'Sin especificar',
+    descripcion: (item.descripci_n_del_procedimiento as string) ?? (item.nombre_del_procedimiento as string) ?? '',
+    estado: (item.estado_del_procedimiento as string) ?? 'Desconocido',
+    fechaPublicacion: (item.fecha_de_publicacion_del as string) ?? null,
+    fechaLimite: (item.fecha_de_ultima_publicaci as string) ?? null,
+    valor: parseFloat(item.precio_base as string) || null,
     modalidad: (item.modalidad_de_contratacion as string) ?? null,
-    ciudad: (item.ciudad as string) ?? null,
-    departamento: (item.departamento as string) ?? null,
+    ciudad: (item.ciudad_de_la_unidad_de as string) ?? null,
+    departamento: (item.departamento_entidad as string) ?? null,
   };
 }
 
@@ -96,7 +96,7 @@ export class SodaService {
   }
 
   async fetchConvocatoriaById(id: string): Promise<ConvocatoriaInterna | null> {
-    const url = `${config.soda.baseUrl}?$where=id_contrato='${encodeURIComponent(id)}'`;
+    const url = `${config.soda.baseUrl}?$where=id_del_proceso='${encodeURIComponent(id)}'`;
 
     try {
       const controller = new AbortController();
@@ -127,19 +127,19 @@ export class SodaService {
 
     parts.push(`$limit=${params.limit}`);
     parts.push(`$offset=${(params.page - 1) * params.limit}`);
-    parts.push(`$order=fecha_de_publicacion DESC`);
+    parts.push(`$order=fecha_de_publicacion_del DESC`);
 
     if (params.estado) {
-      where.push(`estado='${params.estado.replace(/'/g, "''")}'`);
+      where.push(`estado_del_procedimiento='${params.estado.replace(/'/g, "''")}'`);
     }
     if (params.entidad) {
-      where.push(`entidad like '%${params.entidad.replace(/'/g, "''")}%'`);
+      where.push(`nombre_de_la_unidad_de like '%${params.entidad.replace(/'/g, "''")}%'`);
     }
     if (params.fechaDesde) {
-      where.push(`fecha_de_publicacion >= '${params.fechaDesde}'`);
+      where.push(`fecha_de_publicacion_del >= '${params.fechaDesde}'`);
     }
     if (params.fechaHasta) {
-      where.push(`fecha_de_publicacion <= '${params.fechaHasta}'`);
+      where.push(`fecha_de_publicacion_del <= '${params.fechaHasta}'`);
     }
 
     if (where.length > 0) {
