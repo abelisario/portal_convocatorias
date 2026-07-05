@@ -24,7 +24,7 @@ vi.mock('../utils/jwt', () => ({
 
 import { pool } from '../db';
 import bcrypt from 'bcrypt';
-import { generateToken } from '../utils/jwt';
+import { generateToken, verifyToken } from '../utils/jwt';
 
 function createApp(): express.Express {
   const app = express();
@@ -236,5 +236,80 @@ describe('POST /auth/login', () => {
     expect(res.body.message).toBe('Credenciales invalidas');
     // Mensaje generico: no menciona 'email' ni 'password'
     expect(res.body.message).not.toMatch(/email|password/i);
+  });
+});
+
+describe('GET /auth/perfil', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(verifyToken).mockReturnValue({ userId: 1, email: 'test@example.com' });
+  });
+
+  it('retorna 401 sin token', async () => {
+    const app = createApp();
+    const res = await request(app).get('/auth/perfil');
+    expect(res.status).toBe(401);
+  });
+
+  it('retorna perfil del usuario autenticado', async () => {
+    // Mock: findById retorna el usuario
+    vi.mocked(pool.query).mockResolvedValueOnce({
+      rows: [
+        {
+          id: 1,
+          email: 'test@example.com',
+          nombre: 'Test',
+          created_at: new Date(),
+          updated_at: new Date(),
+        },
+      ],
+      rowCount: 1,
+    } as never);
+
+    const app = createApp();
+    const res = await request(app).get('/auth/perfil').set('Authorization', 'Bearer valid.token');
+
+    expect(res.status).toBe(200);
+    expect(res.body.email).toBe('test@example.com');
+    expect(res.body.nombre).toBe('Test');
+    expect(res.body.password_hash).toBeUndefined();
+  });
+});
+
+describe('PUT /auth/perfil', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(verifyToken).mockReturnValue({ userId: 1, email: 'test@example.com' });
+  });
+
+  it('retorna 401 sin token', async () => {
+    const app = createApp();
+    const res = await request(app).put('/auth/perfil').send({ nombre: 'Nuevo' });
+    expect(res.status).toBe(401);
+  });
+
+  it('actualiza nombre correctamente', async () => {
+    vi.mocked(pool.query).mockResolvedValueOnce({
+      rows: [
+        {
+          id: 1,
+          email: 'test@example.com',
+          nombre: 'Nuevo Nombre',
+          created_at: new Date(),
+          updated_at: new Date(),
+        },
+      ],
+      rowCount: 1,
+    } as never);
+
+    const app = createApp();
+    const res = await request(app)
+      .put('/auth/perfil')
+      .set('Authorization', 'Bearer valid.token')
+      .send({ nombre: 'Nuevo Nombre' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Perfil actualizado');
+    expect(res.body.user.nombre).toBe('Nuevo Nombre');
   });
 });

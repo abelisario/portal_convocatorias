@@ -66,3 +66,38 @@ export async function login(req: Request, res: Response): Promise<void> {
     user: { id: user.id, email: user.email, nombre: user.nombre },
   });
 }
+
+export async function getProfile(req: Request, res: Response): Promise<void> {
+  const userId = req.user!.userId;
+  const user = await usuarioModel.findById(userId);
+
+  if (!user) {
+    res.status(404).json({ message: 'Usuario no encontrado' });
+    return;
+  }
+
+  res.status(200).json({
+    id: user.id,
+    email: user.email,
+    nombre: user.nombre,
+    created_at: user.created_at,
+  });
+}
+
+export async function updateProfile(req: Request, res: Response): Promise<void> {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    res.status(400).json({ errors: errors.array() });
+    return;
+  }
+
+  const userId = req.user!.userId;
+  const { nombre } = req.body;
+
+  const user = await usuarioModel.updateProfile(userId, nombre);
+
+  res.status(200).json({
+    message: 'Perfil actualizado',
+    user: { id: user.id, email: user.email, nombre: user.nombre },
+  });
+}

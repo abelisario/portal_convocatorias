@@ -30,3 +30,24 @@ export async function findByEmail(email: string): Promise<Usuario | null> {
   );
   return result.rows[0] || null;
 }
+
+export async function findById(id: number): Promise<Omit<Usuario, 'password_hash'> | null> {
+  const result = await pool.query<Omit<Usuario, 'password_hash'>>(
+    'SELECT id, email, nombre, created_at, updated_at FROM usuarios WHERE id = $1',
+    [id],
+  );
+  return result.rows[0] || null;
+}
+
+export async function updateProfile(
+  id: number,
+  nombre: string,
+): Promise<Omit<Usuario, 'password_hash'>> {
+  const result = await pool.query<Omit<Usuario, 'password_hash'>>(
+    `UPDATE usuarios SET nombre = $1, updated_at = NOW()
+     WHERE id = $2
+     RETURNING id, email, nombre, created_at, updated_at`,
+    [nombre, id],
+  );
+  return result.rows[0];
+}

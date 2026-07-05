@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
 import * as authController from '../controllers/authController';
+import { authMiddleware } from '../middleware/auth';
 
 const router = Router();
 
@@ -21,6 +22,15 @@ router.post(
     body('password').notEmpty().withMessage('Password es requerido'),
   ],
   authController.login,
+);
+
+router.get('/perfil', authMiddleware, authController.getProfile);
+
+router.put(
+  '/perfil',
+  authMiddleware,
+  [body('nombre').notEmpty().withMessage('Nombre es requerido').isLength({ max: 100 })],
+  authController.updateProfile,
 );
 
 export default router;
