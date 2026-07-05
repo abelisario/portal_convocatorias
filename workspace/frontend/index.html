@@ -4,33 +4,123 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Portal de Convocatorias</title>
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
   </head>
-  <body class="bg-gray-50 text-gray-900 min-h-screen">
-    <div id="app" x-data="app">
-      <!-- Header -->
-      <header class="bg-white shadow-sm border-b">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
-          <h1 class="text-xl font-bold text-blue-700">Portal Convocatorias</h1>
-          <nav>
-            <a href="/" class="text-gray-600 hover:text-blue-700 mx-2">Inicio</a>
-            <a href="/login" class="text-gray-600 hover:text-blue-700 mx-2">Ingresar</a>
-          </nav>
-        </div>
-      </header>
+  <body class="bg-gray-50 text-gray-900 min-h-screen" x-data="app">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+        <h1 class="text-xl font-bold text-blue-700 cursor-pointer" @click="navigate('home')">
+          Portal Convocatorias
+        </h1>
+        <nav class="flex gap-2 text-sm">
+          <template x-if="!isLoggedIn">
+            <span>
+              <a href="#" class="text-gray-600 hover:text-blue-700 px-2" @click.prevent="navigate('login')">Ingresar</a>
+              <a href="#" class="text-blue-600 font-medium hover:text-blue-800 px-2" @click.prevent="navigate('register')">Registrarse</a>
+            </span>
+          </template>
+          <template x-if="isLoggedIn">
+            <span>
+              <a href="#" class="text-gray-600 hover:text-blue-700 px-2" @click.prevent="navigate('profile')" x-text="'Perfil'"></a>
+              <a href="#" class="text-red-500 hover:text-red-700 px-2" @click.prevent="logout()">Salir</a>
+            </span>
+          </template>
+        </nav>
+      </div>
+    </header>
 
-      <!-- Main content placeholder -->
-      <main class="max-w-7xl mx-auto px-4 py-8">
-        <div class="text-center py-20">
-          <h2 class="text-3xl font-semibold text-gray-700 mb-4">
-            Portal de Convocatorias Publicas
-          </h2>
-          <p class="text-gray-500 text-lg">
-            Explora, filtra y guarda convocatorias del SECOP en tiempo real.
-          </p>
-        </div>
-      </main>
+    <!-- Error banner -->
+    <div x-show="error" class="max-w-5xl mx-auto px-4 mt-4">
+      <div
+        class="p-3 rounded text-sm"
+        :class="error.includes('exitoso') || error.includes('actualizado') ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+        x-text="error"
+      ></div>
     </div>
+
+    <!-- HOME -->
+    <main class="max-w-5xl mx-auto px-4 py-8" x-show="page === 'home'">
+      <div class="text-center py-20">
+        <h2 class="text-3xl font-semibold text-gray-700 mb-4">Portal de Convocatorias Publicas</h2>
+        <p class="text-gray-500 text-lg">Explora, filtra y guarda convocatorias del SECOP en tiempo real.</p>
+        <div class="mt-6 flex justify-center gap-4" x-show="!isLoggedIn">
+          <a href="#" @click.prevent="navigate('register')" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">Comenzar</a>
+          <a href="#" @click.prevent="navigate('login')" class="border border-gray-300 px-6 py-2 rounded-lg hover:bg-gray-100">Ingresar</a>
+        </div>
+      </div>
+    </main>
+
+    <!-- LOGIN -->
+    <main class="max-w-md mx-auto px-4 py-8" x-show="page === 'login'">
+      <h2 class="text-2xl font-bold mb-6">Iniciar Sesion</h2>
+      <form @submit.prevent="doLogin()" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Email</label>
+          <input type="email" x-model="loginForm.email" required
+            class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Password</label>
+          <input type="password" x-model="loginForm.password" required minlength="8"
+            class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <button type="submit" :disabled="loading"
+          class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+          x-text="loading ? 'Ingresando...' : 'Ingresar'"></button>
+      </form>
+      <p class="mt-4 text-sm text-gray-500 text-center">
+        No tienes cuenta? <a href="#" @click.prevent="navigate('register')" class="text-blue-600 hover:underline">Registrate</a>
+      </p>
+    </main>
+
+    <!-- REGISTER -->
+    <main class="max-w-md mx-auto px-4 py-8" x-show="page === 'register'">
+      <h2 class="text-2xl font-bold mb-6">Crear Cuenta</h2>
+      <form @submit.prevent="doRegister()" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Nombre (opcional)</label>
+          <input type="text" x-model="registerForm.nombre" maxlength="100"
+            class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Email</label>
+          <input type="email" x-model="registerForm.email" required
+            class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Password (min 8 caracteres)</label>
+          <input type="password" x-model="registerForm.password" required minlength="8"
+            class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <button type="submit" :disabled="loading"
+          class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+          x-text="loading ? 'Registrando...' : 'Crear Cuenta'"></button>
+      </form>
+      <p class="mt-4 text-sm text-gray-500 text-center">
+        Ya tienes cuenta? <a href="#" @click.prevent="navigate('login')" class="text-blue-600 hover:underline">Ingresa</a>
+      </p>
+    </main>
+
+    <!-- PROFILE -->
+    <main class="max-w-md mx-auto px-4 py-8" x-show="page === 'profile'">
+      <h2 class="text-2xl font-bold mb-6">Perfil</h2>
+      <div class="bg-white rounded-lg shadow p-6 space-y-3">
+        <p><span class="font-medium">Email:</span> <span x-text="user?.email"></span></p>
+        <p><span class="font-medium">Nombre:</span> <span x-text="user?.nombre || '—'"></span></p>
+        <form @submit.prevent="doUpdateProfile()" class="mt-4 space-y-3">
+          <label class="block text-sm font-medium">Actualizar nombre</label>
+          <input type="text" x-model="profileForm.nombre" maxlength="100"
+            class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" />
+          <button type="submit" :disabled="loading"
+            class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 text-sm"
+            x-text="loading ? 'Guardando...' : 'Guardar'"></button>
+        </form>
+      </div>
+    </main>
+
+    <footer class="text-center text-xs text-gray-400 py-8">
+      Portal de Convocatorias &copy; 2026 — Datos via datos.gov.co (SECOP I)
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
