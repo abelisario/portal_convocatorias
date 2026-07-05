@@ -1,0 +1,14 @@
+{
+  "name": "@portal/frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend SPA — Portal de Convocatorias",
+  "scripts": {
+    "dev": "echo 'dev script pending — TASK-004'",
+    "build": "echo 'build script pending — TASK-004'",
+    "test": "echo 'test script pending — TASK-004'",
+    "lint": "eslint src/ --ext .ts"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

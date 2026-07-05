@@ -1,0 +1,15 @@
+{
+  "name": "@portal/backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend API — Portal de Convocatorias",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "echo 'dev script pending — TASK-003'",
+    "build": "echo 'build script pending — TASK-003'",
+    "test": "echo 'test script pending — TASK-003'",
+    "lint": "eslint src/ --ext .ts"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
