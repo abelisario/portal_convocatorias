@@ -4,6 +4,7 @@ import { config, validateConfig } from './config';
 import { testConnection } from './db';
 import authRoutes from './routes/auth';
 import convocatoriasRoutes from './routes/convocatorias';
+import bookmarksRoutes from './routes/bookmarks';
 
 const app = express();
 
@@ -14,6 +15,7 @@ app.use(express.json());
 // Rutas
 app.use('/auth', authRoutes);
 app.use('/convocatorias', convocatoriasRoutes);
+app.use('/bookmarks', bookmarksRoutes);
 
 // Health check
 app.get('/health', async (_req, res) => {
