@@ -151,11 +151,11 @@
             <div class="flex justify-between items-start">
               <div class="flex-1">
                 <h3 class="font-semibold text-lg" x-text="c.id"></h3>
-                <p class="text-sm text-gray-600" x-text="c.descripcion"></p>
+                <p class="text-sm text-gray-600" x-text="c.descripcion || 'Sin descripción'"></p>
                 <div class="flex gap-4 mt-2 text-xs text-gray-500">
                   <span x-text="c.entidad"></span>
                   <span :class="c.estado === 'Activo' ? 'text-green-600 font-medium' : 'text-gray-500'" x-text="c.estado"></span>
-                  <span x-text="c.valor ? '$' + c.valor.toLocaleString() : ''"></span>
+                  <span x-text="c.valor ? '$' + Number(c.valor).toLocaleString('es-CO') : ''"></span>
                 </div>
               </div>
               <button @click="doAddBookmark(c)"
