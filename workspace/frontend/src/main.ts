@@ -35,7 +35,7 @@ document.addEventListener('alpine:init', () => {
       this.loading = true;
       this.error = '';
       try {
-        const { user } = await api.register(this.registerForm);
+        await api.register(this.registerForm);
         this.registerForm = { email: '', password: '', nombre: '' };
         this.error = 'Registro exitoso. Ahora inicia sesion.';
         this.page = 'login';
