@@ -43,4 +43,42 @@ export const api = {
       '/auth/perfil',
       { method: 'PUT', body: JSON.stringify({ nombre }) },
     ),
+
+  // Convocatorias
+  getConvocatorias: (params: Record<string, string>) => {
+    const qs = new URLSearchParams(params).toString();
+    return request<{
+      totalAproximado: number;
+      page: number;
+      limit: number;
+      data: Array<{
+        id: string;
+        entidad: string;
+        descripcion: string;
+        estado: string;
+        fechaPublicacion: string | null;
+        fechaLimite: string | null;
+        valor: number | null;
+        modalidad: string | null;
+        ciudad: string | null;
+        departamento: string | null;
+      }>;
+    }>(`/convocatorias?${qs}`);
+  },
+
+  // Bookmarks
+  getBookmarks: () =>
+    request<{
+      total: number;
+      data: Array<{ id: number; convocatoria_id: string; convocatoria: Record<string, unknown>; saved_at: string }>;
+    }>('/bookmarks'),
+
+  addBookmark: (data: { convocatoria_id: string; convocatoria_snapshot: Record<string, unknown> }) =>
+    request<{ bookmark: { id: number; convocatoria_id: string; saved_at: string }; message: string }>(
+      '/bookmarks',
+      { method: 'POST', body: JSON.stringify(data) },
+    ),
+
+  removeBookmark: (id: number) =>
+    request<{ message: string }>(`/bookmarks/${id}`, { method: 'DELETE' }),
 };

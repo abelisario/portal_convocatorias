@@ -21,7 +21,9 @@
           </template>
           <template x-if="isLoggedIn">
             <span>
-              <a href="#" class="text-gray-600 hover:text-blue-700 px-2" @click.prevent="navigate('profile')" x-text="'Perfil'"></a>
+              <a href="#" class="text-gray-600 hover:text-blue-700 px-2" @click.prevent="navigate('browse'); loadConvocatorias()">Convocatorias</a>
+              <a href="#" class="text-gray-600 hover:text-blue-700 px-2" @click.prevent="navigate('bookmarks'); loadBookmarks()">Favoritas</a>
+              <a href="#" class="text-gray-600 hover:text-blue-700 px-2" @click.prevent="navigate('profile')">Perfil</a>
               <a href="#" class="text-red-500 hover:text-red-700 px-2" @click.prevent="logout()">Salir</a>
             </span>
           </template>
@@ -115,6 +117,86 @@
             class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 text-sm"
             x-text="loading ? 'Guardando...' : 'Guardar'"></button>
         </form>
+      </div>
+    </main>
+
+    <!-- BROWSE CONVOCATORIAS -->
+    <main class="max-w-5xl mx-auto px-4 py-8" x-show="page === 'browse'" x-init="loadConvocatorias()">
+      <h2 class="text-2xl font-bold mb-4">Convocatorias</h2>
+      <!-- Filters -->
+      <div class="flex flex-wrap gap-3 mb-6">
+        <input type="text" x-model="filters.q" placeholder="Buscar..." @keyup.enter="doSearch()"
+          class="border rounded-lg px-3 py-2 flex-1 min-w-[200px] focus:ring-2 focus:ring-blue-500 outline-none" />
+        <input type="text" x-model="filters.entidad" placeholder="Entidad" @keyup.enter="doSearch()"
+          class="border rounded-lg px-3 py-2 w-48 focus:ring-2 focus:ring-blue-500 outline-none" />
+        <select x-model="filters.estado" @change="doSearch()"
+          class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+          <option value="">Todos</option>
+          <option value="Activo">Activo</option>
+          <option value="Cerrado">Cerrado</option>
+          <option value="Adjudicado">Adjudicado</option>
+        </select>
+        <button @click="doSearch()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm">Buscar</button>
+      </div>
+
+      <div x-show="loading" class="text-center py-8 text-gray-500">Cargando...</div>
+
+      <div x-show="!loading && convocatorias.length === 0" class="text-center py-8 text-gray-500">
+        No se encontraron convocatorias.
+      </div>
+
+      <div class="space-y-4">
+        <template x-for="c in convocatorias" :key="c.id">
+          <div class="bg-white rounded-lg shadow p-4 border">
+            <div class="flex justify-between items-start">
+              <div class="flex-1">
+                <h3 class="font-semibold text-lg" x-text="c.id"></h3>
+                <p class="text-sm text-gray-600" x-text="c.descripcion"></p>
+                <div class="flex gap-4 mt-2 text-xs text-gray-500">
+                  <span x-text="c.entidad"></span>
+                  <span :class="c.estado === 'Activo' ? 'text-green-600 font-medium' : 'text-gray-500'" x-text="c.estado"></span>
+                  <span x-text="c.valor ? '$' + c.valor.toLocaleString() : ''"></span>
+                </div>
+              </div>
+              <button @click="doAddBookmark(c)"
+                class="text-yellow-500 hover:text-yellow-600 text-xl ml-2" title="Guardar favorita">&star;</button>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Pagination -->
+      <div class="flex justify-center gap-4 mt-6" x-show="!loading && convocatorias.length > 0">
+        <button @click="prevPage()" :disabled="currentPage <= 1"
+          class="px-4 py-2 border rounded-lg hover:bg-gray-100 disabled:opacity-30">&larr; Anterior</button>
+        <span class="py-2 text-sm text-gray-500" x-text="'Pag ' + currentPage"></span>
+        <button @click="nextPage()"
+          class="px-4 py-2 border rounded-lg hover:bg-gray-100">Siguiente &rarr;</button>
+      </div>
+    </main>
+
+    <!-- BOOKMARKS -->
+    <main class="max-w-5xl mx-auto px-4 py-8" x-show="page === 'bookmarks'" x-init="loadBookmarks()">
+      <h2 class="text-2xl font-bold mb-4">Favoritas</h2>
+      <p class="text-sm text-gray-500 mb-4" x-text="bookmarksTotal + ' guardadas'"></p>
+
+      <div x-show="bookmarks.length === 0" class="text-center py-8 text-gray-500">
+        No tienes favoritas guardadas.
+      </div>
+
+      <div class="space-y-4">
+        <template x-for="b in bookmarks" :key="b.id">
+          <div class="bg-white rounded-lg shadow p-4 border">
+            <div class="flex justify-between items-start">
+              <div class="flex-1">
+                <h3 class="font-semibold text-lg" x-text="b.convocatoria_id"></h3>
+                <p class="text-sm text-gray-600" x-text="b.convocatoria.descripcion || b.convocatoria.entidad"></p>
+              </div>
+              <button @click="doRemoveBookmark(b.id)"
+                class="text-red-400 hover:text-red-600 text-lg ml-2" title="Eliminar">&times;</button>
+            </div>
+          </div>
+        </template>
       </div>
     </main>
 
