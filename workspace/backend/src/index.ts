@@ -2,12 +2,16 @@ import express from 'express';
 import cors from 'cors';
 import { config, validateConfig } from './config';
 import { testConnection } from './db';
+import authRoutes from './routes/auth';
 
 const app = express();
 
 // Middleware global
 app.use(cors());
 app.use(express.json());
+
+// Rutas
+app.use('/auth', authRoutes);
 
 // Health check
 app.get('/health', async (_req, res) => {
