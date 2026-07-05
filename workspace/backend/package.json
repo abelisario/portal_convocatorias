@@ -5,11 +5,29 @@
   "description": "Backend API — Portal de Convocatorias",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "echo 'dev script pending — TASK-003'",
-    "build": "echo 'build script pending — TASK-003'",
-    "test": "echo 'test script pending — TASK-003'",
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "lint": "eslint src/ --ext .ts"
   },
-  "dependencies": {},
-  "devDependencies": {}
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^5.0.2",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.10",
+    "tsx": "^4.19.0",
+    "vitest": "^2.0.0"
+  }
 }
