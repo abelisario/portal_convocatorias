@@ -14,4 +14,13 @@ router.post(
   authController.register,
 );
 
+router.post(
+  '/login',
+  [
+    body('email').isEmail().withMessage('Email invalido').normalizeEmail(),
+    body('password').notEmpty().withMessage('Password es requerido'),
+  ],
+  authController.login,
+);
+
 export default router;

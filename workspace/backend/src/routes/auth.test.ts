@@ -13,10 +13,18 @@ vi.mock('../db', () => ({
 vi.mock('bcrypt', () => ({
   default: {
     hash: vi.fn().mockResolvedValue('$2b$10$hashedpassword'),
+    compare: vi.fn().mockResolvedValue(true),
   },
 }));
 
+vi.mock('../utils/jwt', () => ({
+  generateToken: vi.fn().mockReturnValue('mocked.jwt.token'),
+  verifyToken: vi.fn(),
+}));
+
 import { pool } from '../db';
+import bcrypt from 'bcrypt';
+import { generateToken } from '../utils/jwt';
 
 function createApp(): express.Express {
   const app = express();
@@ -127,5 +135,106 @@ describe('POST /auth/register', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.user.nombre).toBeNull();
+  });
+});
+
+describe('POST /auth/login', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
+  });
+
+  it('retorna 400 si falta email', async () => {
+    const app = createApp();
+    const res = await request(app).post('/auth/login').send({ password: '12345678' });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('retorna 401 si el usuario no existe', async () => {
+    vi.mocked(pool.query).mockResolvedValueOnce({
+      rows: [],
+      rowCount: 0,
+    } as never);
+
+    const app = createApp();
+    const res = await request(app)
+      .post('/auth/login')
+      .send({ email: 'noexiste@example.com', password: '12345678' });
+
+    expect(res.status).toBe(401);
+    expect(res.body.message).toBe('Credenciales invalidas');
+  });
+
+  it('retorna 401 si el password es incorrecto', async () => {
+    vi.mocked(pool.query).mockResolvedValueOnce({
+      rows: [
+        {
+          id: 1,
+          email: 'test@example.com',
+          password_hash: '$2b$10$hash',
+          nombre: 'Test',
+        },
+      ],
+      rowCount: 1,
+    } as never);
+
+    vi.mocked(bcrypt.compare).mockResolvedValueOnce(false as never);
+
+    const app = createApp();
+    const res = await request(app)
+      .post('/auth/login')
+      .send({ email: 'test@example.com', password: 'wrong' });
+
+    expect(res.status).toBe(401);
+    expect(res.body.message).toBe('Credenciales invalidas');
+  });
+
+  it('retorna 200 con token JWT en login exitoso', async () => {
+    vi.mocked(pool.query).mockResolvedValueOnce({
+      rows: [
+        {
+          id: 1,
+          email: 'test@example.com',
+          password_hash: '$2b$10$hash',
+          nombre: 'Test User',
+        },
+      ],
+      rowCount: 1,
+    } as never);
+
+    const app = createApp();
+    const res = await request(app)
+      .post('/auth/login')
+      .send({ email: 'test@example.com', password: '12345678' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.token).toBe('mocked.jwt.token');
+    expect(res.body.user).toMatchObject({
+      id: 1,
+      email: 'test@example.com',
+      nombre: 'Test User',
+    });
+    expect(generateToken).toHaveBeenCalledWith({
+      userId: 1,
+      email: 'test@example.com',
+    });
+  });
+
+  it('no revela cual campo fallo en mensaje 401', async () => {
+    vi.mocked(pool.query).mockResolvedValueOnce({
+      rows: [],
+      rowCount: 0,
+    } as never);
+
+    const app = createApp();
+    const res = await request(app)
+      .post('/auth/login')
+      .send({ email: 'x@x.com', password: '12345678' });
+
+    expect(res.status).toBe(401);
+    expect(res.body.message).toBe('Credenciales invalidas');
+    // Mensaje generico: no menciona 'email' ni 'password'
+    expect(res.body.message).not.toMatch(/email|password/i);
   });
 });
