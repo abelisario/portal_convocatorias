@@ -58,23 +58,23 @@ Las convocatorias públicas colombianas están disponibles en datos.gov.co, pero
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│                    CLIENTE                           │
-│              JavaScript Vanilla                      │
+│                    CLIENTE                          │
+│    Alpine.js + Vite + TypeScript + TailwindCSS      │
 │     (browse · filtros · favoritos · perfil)         │
 └───────────────────────┬─────────────────────────────┘
                         │ HTTP/REST + JWT
 ┌───────────────────────▼─────────────────────────────┐
-│                   BACKEND                            │
-│                Node.js + Express                     │
+│                   BACKEND                           │
+│                Node.js + Express                    │
 │   /auth  ·  /convocatorias  ·  /bookmarks           │
-│              /busquedas  ·  /perfil                  │
+│              /busquedas  ·  /perfil                 │
 └──────────┬────────────────────────┬─────────────────┘
            │                        │
 ┌──────────▼──────────┐  ┌─────────▼──────────────────┐
-│    BASE DE DATOS    │  │     datos.gov.co (SODA)     │
-│  PostgreSQL/SQLite  │  │  https://datos.gov.co/      │
-│  usuarios           │  │  resource/p6dx-8zbt.json    │
-│  bookmarks          │  │  (SECOP I)                  │
+│    BASE DE DATOS    │  │     datos.gov.co (SODA)    │
+│       PostgreSQL       │  │     datos.gov.co (SODA)    │
+│  usuarios           │  │  resource/p6dx-8zbt.json   │
+│  bookmarks          │  │  (SECOP I)                 │
 │  busquedas_guardadas│  └────────────────────────────┘
 └─────────────────────┘
 ```

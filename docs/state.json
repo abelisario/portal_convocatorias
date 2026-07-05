@@ -1,0 +1,298 @@
+{
+  "project": "portal_convocatorias",
+  "updated_at": "2026-07-04T21:36:14-05:00",
+  "spec_snapshot": {
+    "specs/00_PRD.md": "sha256:de277b11b3caddffd445219e3c92d78fa920462ce6efceb70219b8f59a7604b0",
+    "specs/01_SPEC_auth.md": "sha256:14b1893e71836fb6866450d4683bfd04775e24162d8bc31419c995c6adcb006b",
+    "specs/02_SPEC_bookmarks.md": "sha256:f49ee1515e0a88a1c898e24e85bf14835f6b3b9dec56098268c2706187bf6c1e",
+    "specs/03_SPEC_soda.md": "sha256:3d63d082d27170f43518630a4acbe4e3260f2156e2f4d306bf062a9c4ca81783"
+  },
+  "tasks": [
+    {
+      "id": "TASK-000",
+      "title": "Monorepo scaffolding: npm workspaces, ESLint, Prettier, tsconfig",
+      "component": "infra",
+      "spec_ref": "specs/00_PRD.md#10",
+      "status": "DONE",
+      "depends_on": [],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": "4a66f45"
+    },
+    {
+      "id": "TASK-001",
+      "title": "PostgreSQL schema: usuarios, bookmarks, busquedas_guardadas tables + migrations",
+      "component": "infra",
+      "spec_ref": "specs/01_SPEC_auth.md#3, specs/02_SPEC_bookmarks.md#3",
+      "status": "TODO",
+      "depends_on": [],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-002",
+      "title": "Docker Compose: PostgreSQL + backend + frontend orchestration",
+      "component": "infra",
+      "spec_ref": "specs/00_PRD.md#8",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-003",
+        "TASK-004"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-003",
+      "title": "Backend skeleton: Express/Fastify + TypeScript, env config, project structure",
+      "component": "backend",
+      "spec_ref": "specs/00_PRD.md#5, specs/01_SPEC_auth.md#8",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-000"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-004",
+      "title": "Frontend skeleton: Alpine.js + Vite + TypeScript + TailwindCSS (opcion C)",
+      "component": "frontend",
+      "spec_ref": "specs/00_PRD.md#5",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-000"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-005",
+      "title": "POST /auth/register: user registration with bcrypt password hashing",
+      "component": "backend",
+      "spec_ref": "specs/01_SPEC_auth.md#4",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-003",
+        "TASK-001"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-006",
+      "title": "POST /auth/login: JWT generation, credential validation",
+      "component": "backend",
+      "spec_ref": "specs/01_SPEC_auth.md#4",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-003",
+        "TASK-001"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-007",
+      "title": "JWT auth middleware: token extraction, verification, req.user injection",
+      "component": "backend",
+      "spec_ref": "specs/01_SPEC_auth.md#5",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-003",
+        "TASK-006"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-008",
+      "title": "GET /auth/perfil + PUT /auth/perfil: profile view and edit",
+      "component": "backend",
+      "spec_ref": "specs/01_SPEC_auth.md#4",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-003",
+        "TASK-007"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-009",
+      "title": "sodaService.js: SODA API client, data transform, in-memory cache",
+      "component": "backend",
+      "spec_ref": "specs/03_SPEC_soda.md#3,#6,#7,#8",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-003"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-010",
+      "title": "GET /convocatorias: list with filters (entidad, estado, fecha, q), pagination",
+      "component": "backend",
+      "spec_ref": "specs/03_SPEC_soda.md#5",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-009",
+        "TASK-007"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-011",
+      "title": "GET /convocatorias/:id: individual convocatoria detail",
+      "component": "backend",
+      "spec_ref": "specs/03_SPEC_soda.md#5",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-009",
+        "TASK-007"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-012",
+      "title": "Bookmarks CRUD: GET/POST/DELETE /bookmarks with ownership validation",
+      "component": "backend",
+      "spec_ref": "specs/02_SPEC_bookmarks.md#4,#6",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-003",
+        "TASK-001",
+        "TASK-007"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-013",
+      "title": "Búsquedas guardadas CRUD: GET/POST/DELETE /busquedas with ownership validation",
+      "component": "backend",
+      "spec_ref": "specs/02_SPEC_bookmarks.md#5,#6",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-003",
+        "TASK-001",
+        "TASK-007"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-014",
+      "title": "Frontend auth pages: register, login, profile with JWT token management",
+      "component": "frontend",
+      "spec_ref": "specs/00_PRD.md#4.1, specs/01_SPEC_auth.md#10",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-004",
+        "TASK-005",
+        "TASK-006",
+        "TASK-008"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-015",
+      "title": "Frontend browse convocatorias: list, filters, pagination, detail view",
+      "component": "frontend",
+      "spec_ref": "specs/00_PRD.md#4.2, specs/03_SPEC_soda.md#11",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-004",
+        "TASK-010",
+        "TASK-011"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-016",
+      "title": "Frontend bookmarks UI + saved searches UI: save/delete/view favorites and searches",
+      "component": "frontend",
+      "spec_ref": "specs/00_PRD.md#4.3,#4.4, specs/02_SPEC_bookmarks.md#8",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-004",
+        "TASK-012",
+        "TASK-013"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-017",
+      "title": "Backend integration tests: auth flow, SODA, bookmarks, busquedas",
+      "component": "backend",
+      "spec_ref": "specs/00_PRD.md#10",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-005",
+        "TASK-006",
+        "TASK-007",
+        "TASK-008",
+        "TASK-009",
+        "TASK-010",
+        "TASK-011",
+        "TASK-012",
+        "TASK-013"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-018",
+      "title": "Frontend component tests: auth forms, browse, bookmarks, searches",
+      "component": "frontend",
+      "spec_ref": "specs/00_PRD.md#10",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-014",
+        "TASK-015",
+        "TASK-016"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    },
+    {
+      "id": "TASK-019",
+      "title": "Docker finalization, env validation, hardening, final integration smoke test",
+      "component": "infra",
+      "spec_ref": "specs/00_PRD.md#8",
+      "status": "TODO",
+      "depends_on": [
+        "TASK-002",
+        "TASK-017",
+        "TASK-018"
+      ],
+      "attempts": 0,
+      "blocked_reason": null,
+      "last_commit": null
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+{"ts":"2026-07-04T20:30:10-05:00","task_id":null,"action":"init","attempt":0,"detail":"state.json creado con 20 tareas. 1 bloqueo detectado (TASK-004: ambiguous_spec frontend stack). PLAN.md generado. Hashes de 4 specs registrados."}
+{"ts":"2026-07-04T21:34:00-05:00","task_id":"TASK-004","action":"unblocked","attempt":0,"detail":"Frontend stack resuelto: opcion C — Alpine.js + Vite + TypeScript + TailwindCSS. PRD actualizado, state.json desbloqueado."}
+{"ts":"2026-07-04T21:36:21-05:00","task_id":"TASK-000","action":"done","attempt":0,"detail":"Commit 4a66f45. Monorepo scaffolding completado: npm workspaces @portal/backend + @portal/frontend, ESLint, Prettier, tsconfig. Prettier check pasa, workspaces reconocidos."}
