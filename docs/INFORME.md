@@ -11,13 +11,15 @@
 
 ## 1. Resumen Ejecutivo
 
-Se desarrollo un **Portal de Convocatorias Publicas** que consulta datos reales de SECOP I (Colombia) via la API SODA de datos.gov.co. El sistema permite:
+Se desarrolló un **Portal de Convocatorias Públicas** que consulta datos reales de SECOP I (Colombia) vía la API SODA de datos.gov.co. Este desarrollo fue precedido por una rigurosa fase pre-operativa de análisis, refinamiento de requerimientos y diseño arquitectónico bajo el enfoque de **Spec-Driven Development (SDD)**, consolidando la base de conocimiento en el directorio `/specs`. 
 
-- Registro y autenticacion de usuarios (JWT)
-- Consulta de convocatorias publicas con filtros
+A partir de estos insumos altamente estructurados, el sistema fue ejecutado autónomamente permitiendo:
+
+- Registro y autenticación de usuarios (JWT)
+- Consulta de convocatorias públicas con filtros
 - Marcado de convocatorias como favoritas
-- Busquedas guardadas
-- Visualizacion en una SPA con Alpine.js
+- Búsquedas guardadas
+- Visualización en una SPA con Alpine.js
 
 **Arquitectura:** Monorepo con npm workspaces, Node.js/Express, PostgreSQL, SPA con Alpine.js + Vite + TailwindCSS, Dockerizado.
 
@@ -37,7 +39,22 @@ Se desarrollo un **Portal de Convocatorias Publicas** que consulta datos reales 
 
 ---
 
-## 3. Estructura del Proyecto
+## 3. Fase de Análisis de Insumos y Estructuración bajo SDD
+
+Antes de delegar la construcción y orquestación al agente ejecutor Hermes, se implementó una fase crítica de ingeniería de requerimientos guiada por principios de **Spec-Driven Development (SDD)**. El objetivo principal fue mitigar la ambigüedad y blindar el determinismo del agente de IA en las fases posteriores.
+
+* **Análisis Multimodelo:** La traducción de las ideas de negocio iniciales hacia criterios técnicos se realizó mediante la colaboración estratégica de más de un modelo de lenguaje avanzado. Este enfoque multimodelo permitió contrastar patrones arquitectónicos, anticipar retos de integración con la API SODA y delimitar con precisión el alcance del MVP.
+* **Refinamiento Iterativo:** Se ejecutaron múltiples ciclos de optimización y limpieza sobre los borradores conceptuales. Esto eliminó vacíos lógicos en las reglas de negocio (como el ciclo de vida de los favoritos y la persistencia de filtros de búsqueda) antes de escribir la primera línea de código fuente.
+* **Consolidación como Fuente de Verdad:** Como resultado directo de estas iteraciones, se estructuró el directorio `/specs`. Estos archivos actúan como especificaciones inmutables (Read-Only) para el agente, desglosadas modularmente:
+    * `00_PRD.md`: Definición del producto, alcance global y objetivos del portal.
+    * `fase1_auth.md`: Especificación técnica del módulo de identidad, seguridad y JWT.
+    * `fase2_soda_convocatorias.md`: Diseño del cliente HTTP de integración, manejo de filtros y estrategia de caché.
+    * `fase3_bookmarks_busquedas.md`: Requerimientos de almacenamiento, snapshots y persistencia en PostgreSQL.
+    * `fase4_frontend.md`: Contrato de interfaz de usuario, flujos de navegación de la SPA y estados de Alpine.js.
+
+--    
+
+## 4. Estructura del Proyecto
 
 ```
 portal_convocatorias/
@@ -103,7 +120,7 @@ portal_convocatorias/
 
 ---
 
-## 4. Fases de Desarrollo
+## 5. Fases de Desarrollo
 
 ### Fase 0 — Setup e Infraestructura (5 tareas)
 
@@ -157,7 +174,7 @@ portal_convocatorias/
 
 ---
 
-## 5. API Endpoints
+## 6. API Endpoints
 
 | Metodo | Ruta | Auth | Descripcion |
 |---|---|---|---|
@@ -177,7 +194,7 @@ portal_convocatorias/
 
 ---
 
-## 6. Campos Reales de la API SODA
+## 7. Campos Reales de la API SODA
 
 Durante el desarrollo se descubrio que los nombres de campos documentados en el spec NO coincidian con la API real de datos.gov.co. Se corrigio el mapeo:
 
@@ -195,7 +212,7 @@ Durante el desarrollo se descubrio que los nombres de campos documentados en el 
 
 ---
 
-## 7. Base de Datos — Esquema
+## 8. Base de Datos — Esquema
 
 ```sql
 -- Tabla: usuarios
@@ -229,7 +246,7 @@ CREATE TABLE busquedas_guardadas (
 
 ---
 
-## 8. Docker y Despliegue
+## 9. Docker y Despliegue
 
 ### Arquitectura de Contenedores
 
@@ -262,7 +279,7 @@ docker compose up -d   # Inicia db, backend, frontend
 
 ---
 
-## 9. Pruebas
+## 10. Pruebas
 
 | Suite | Archivos | Tests | Estado |
 |---|---|---|---|
@@ -281,7 +298,7 @@ Calidad de codigo:
 
 ---
 
-## 10. Problemas Encontrados y Soluciones
+## 11. Problemas Encontrados y Soluciones
 
 ### Problema 1: Campos SODA incorrectos
 **Sintoma:** `id: null` en todas las convocatorias, HTTP 400 al marcar favorito.  
@@ -305,7 +322,7 @@ Calidad de codigo:
 
 ---
 
-## 11. Commits (20 totales)
+## 12. Commits (20 totales)
 
 ```
 4a66f45  chore: monorepo scaffolding (npm workspaces, ESLint, Prettier, TS)
@@ -331,7 +348,7 @@ e3fd662  fix: Alpine safe rendering para nulls en browse
 
 ---
 
-## 12. Metricas Finales
+## 13. Metricas Finales
 
 | Metrica | Valor |
 |---|---|
@@ -350,7 +367,7 @@ e3fd662  fix: Alpine safe rendering para nulls en browse
 
 ---
 
-## 13. Instrucciones de Uso
+## 14. Instrucciones de Uso
 
 ### Iniciar el sistema
 
