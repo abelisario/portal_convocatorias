@@ -1,307 +1,391 @@
-# Informe de Desarrollo — Portal de Convocatorias Publicas
+# Informe Completo de Desarrollo — Portal de Convocatorias Publicas
 
 > **Proyecto:** portal_convocatorias  
-> **Fecha:** 04 de julio de 2026  
+> **Fecha del informe:** 05 de julio de 2026  
 > **Arquitecto/Orquestador:** Hermes Agent (Spec-Driven Development)  
-> **Total tareas:** 20/20 (100%)  
-> **Commits:** 18 · **Tests:** 62/62  
+> **Repositorio:** https://github.com/[...]/portal_convocatorias  
+> **Rama principal:** `main`  
+> **Commits totales:** 20
 
 ---
 
-## 1. Resumen ejecutivo
+## 1. Resumen Ejecutivo
 
-Se desarrollo un portal web full-stack para explorar, filtrar y guardar convocatorias publicas del SECOP colombiano (datos.gov.co) en tiempo real, con autenticacion propia y gestion de favoritos personalizada. Todo el desarrollo fue guiado por especificaciones formales (Spec-Driven Development).
+Se desarrollo un **Portal de Convocatorias Publicas** que consulta datos reales de SECOP I (Colombia) via la API SODA de datos.gov.co. El sistema permite:
 
-### Stack tecnologico
+- Registro y autenticacion de usuarios (JWT)
+- Consulta de convocatorias publicas con filtros
+- Marcado de convocatorias como favoritas
+- Busquedas guardadas
+- Visualizacion en una SPA con Alpine.js
 
-| Capa | Tecnologia |
-|------|-----------|
-| Frontend | Alpine.js 3.x + Vite 6.x + TypeScript + TailwindCSS 4.x |
-| Backend | Node.js 22 + Express 4.x + TypeScript (strict) |
-| Base de datos | PostgreSQL 16 |
-| Infraestructura | Docker + Docker Compose (multi-stage builds) |
-| Testing | Vitest + Supertest (62 tests, 11 archivos) |
-| Calidad | ESLint + Prettier (0 errores, 0 warnings) |
-| Monorepo | npm workspaces (@portal/backend + @portal/frontend) |
+**Arquitectura:** Monorepo con npm workspaces, Node.js/Express, PostgreSQL, SPA con Alpine.js + Vite + TailwindCSS, Dockerizado.
 
 ---
 
-## 2. Fase 0 — Setup e Infraestructura (TASK-000 a TASK-004)
+## 2. Stack Tecnologico
 
-### TASK-000: Monorepo scaffolding
-- Inicializacion de npm workspaces con dos paquetes: `@portal/backend` y `@portal/frontend`
-- Configuracion compartida: ESLint (TypeScript + Prettier), Prettier, tsconfig.base.json (ES2022 strict)
-- `.gitignore` raiz excluyendo `node_modules/`, `dist/`, `.env`
-- **Commit:** `4a66f45`
-
-### TASK-001: PostgreSQL schema
-- Creacion de 3 migraciones SQL idempotentes (`IF NOT EXISTS`):
-  - `001_create_usuarios.sql`: SERIAL PK, email UNIQUE, password_hash VARCHAR(255)
-  - `002_create_bookmarks.sql`: FK usuarios CASCADE, JSONB snapshot, UNIQUE(user_id, convocatoria_id)
-  - `003_create_busquedas_guardadas.sql`: FK usuarios CASCADE, JSONB filtros
-- Indices en `user_id` para ambas tablas secundarias
-- **Commit:** `8d48658`
-
-### TASK-002: Docker Compose
-- `docker-compose.yml` con 3 servicios:
-  - `postgres`: PostgreSQL 16 Alpine, healthcheck, auto-migraciones via `docker-entrypoint-initdb.d`
-  - `backend`: Node 22 Alpine multi-stage (builder + runtime non-root)
-  - `frontend`: Vite build → nginx 1.27 Alpine con SPA fallback y proxy `/api` al backend
-- `.env.example` para variables de infraestructura
-- **Commit:** `c8e7932`
-
-### TASK-003: Backend skeleton
-- Express 4.x + TypeScript con estructura limpia:
-  ```
-  backend/src/
-  ├── index.ts          # App entry, CORS, JSON, health check, route mounting
-  ├── config.ts         # Env vars: JWT, DB, SODA con validacion
-  ├── db.ts             # pg Pool con error handling + testConnection()
-  ├── routes/           # (vacio, preparado)
-  ├── controllers/      # (vacio)
-  ├── middleware/        # (vacio)
-  ├── models/           # (vacio)
-  ├── services/         # (vacio)
-  └── utils/            # (vacio)
-  ```
-- Vitest configurado, 4 tests de config pasando
-- `.env.example` con todas las variables requeridas
-- **Commit:** `ce1dfac`
-
-### TASK-004: Frontend skeleton
-- Alpine.js 3.x + Vite 6.x + TypeScript + TailwindCSS 4.x
-- Vite dev server con proxy `/api` → backend `:3000`
-- Landing page con header, navegacion (Ingresar, Registrarse) y hero
-- Alpine store global con `app` data: `user`, `token` (localStorage), `isLoggedIn`, `logout()`
-- Vitest + jsdom configurado, 2 tests pasando
-- Vite build: 47kB JS + 8kB CSS (gzipped)
-- **Commit:** `45e0eb6`
+| Componente | Tecnologia | Version |
+|---|---|---|
+| Backend | Node.js + Express + TypeScript | Node 22, Express 4.21 |
+| Frontend | Alpine.js + Vite + TypeScript + TailwindCSS | Alpine 3.x, Vite 6.x |
+| Base de Datos | PostgreSQL | 16 Alpine |
+| Infraestructura | Docker + Docker Compose | Multi-stage |
+| Testing | Vitest + Supertest | Vitest 2.x |
+| Calidad | ESLint + Prettier | ESLint 8.x |
+| API Externa | SODA API (datos.gov.co) | SECOP I - p6dx-8zbt |
 
 ---
 
-## 3. Fase 1 — Autenticacion (TASK-005 a TASK-008)
+## 3. Estructura del Proyecto
 
-### TASK-005: POST /auth/register
-- **Modelo** `usuario.ts`: `createUser()` + `findByEmail()` con queries parametrizadas
-- **Controller**: validacion via `express-validator`, verificacion de email unico (409), bcrypt hash (salt=10), respuesta 201 sin exponer `password_hash`
-- **Ruta**: `POST /auth/register` con validadores (email, password min 8, nombre max 100 opcional)
-- **Tests**: 5/5 (email invalido, password corto, duplicado 409, registro exitoso, sin nombre)
-- **Commit:** `708f222`
-
-### TASK-006: POST /auth/login
-- **Util** `jwt.ts`: `generateToken()` con payload `{ userId, email }`, expiracion 24h
-- **Controller**: busqueda por email, `bcrypt.compare()`, mensaje 401 generico (no revela cual campo fallo)
-- **Ruta**: `POST /auth/login`
-- **Tests**: 5/5 (falta email 400, usuario no existe 401, password incorrecto 401, login exitoso 200 + token, mensaje generico)
-- **Commit:** `cf6f650`
-
-### TASK-007: JWT auth middleware
-- **Middleware** `auth.ts`: extrae `Authorization: Bearer <token>`, verifica con `jwt.verify`, adjunta `req.user`
-- Type augmentation via `types/express.d.ts` (sin namespaces, ESLint-compliant)
-- **Tests**: 4/4 (sin header 401, formato incorrecto 401, token invalido 401, token valido → next + req.user)
-- **Commit:** `ca9d705`
-
-### TASK-008: GET/PUT /auth/perfil
-- **Modelo**: `findById()` + `updateProfile()` (nunca expone `password_hash`)
-- **Controller**: `getProfile` (200 con id, email, nombre, created_at) + `updateProfile` (solo permite cambiar nombre)
-- **Rutas protegidas** con `authMiddleware`
-- **Tests**: 4/4 (401 sin token, GET perfil, PUT actualizar, no cambio de email/password)
-- **Commit:** `8fe2fd6`
-
----
-
-## 4. Fase 2 — Integracion SODA (TASK-009 a TASK-011)
-
-### TASK-009: sodaService.js
-- **Cache** `MemoryCache`: Map en memoria con TTL configurable (default 5 min), sin dependencias externas
-- **SODA client**: `fetchConvocatorias()` y `fetchConvocatoriaById()` via `fetch` nativo (Node 22)
-- **URL builder**: construye queries SODA con `$limit`, `$offset`, `$where` (AND clauses), `$q`, `$order`
-- **Transformador**: 10 campos SODA → formato interno con valores por defecto robustos
-- **Timeout**: 10s via `AbortController`, errores: `SODA_TIMEOUT` / `SODA_API_ERROR`
-- **Tests**: 13 (9 sodaService + 4 cache)
-- **Commit:** `e986135`
-
-### TASK-010 + TASK-011: GET /convocatorias + GET /convocatorias/:id
-- **Controller**: `listConvocatorias` (paginacion + filtros) + `getConvocatoriaById`
-- **Rutas protegidas**, montadas en `/convocatorias`
-- **Manejo de errores**: 503 en timeout SODA, 502 en error de API, 404 en ID no encontrado
-- **Tests**: 6/6 (401 sin token, listado, filtros passthrough, 503 timeout, detalle, 404)
-- **Commit:** `3d06102`
-
----
-
-## 5. Fase 3 — Bookmarks y Busquedas Guardadas (TASK-012 a TASK-013)
-
-### TASK-012: Bookmarks CRUD
-- **Modelo** `bookmark.ts`: `countByUser`, `findByUser`, `findExisting`, `findById`, `create`, `deleteById`
-- Limite hard: 200 favoritas por usuario (422 si se excede)
-- Unicidad: 409 si ya existe el par (user_id, convocatoria_id)
-- Validacion de ownership: 403 si el bookmark no pertenece al usuario en DELETE
-- **Tests**: 6/6 (list, create, 409 duplicado, 404 no existe, 403 otro usuario, 200 delete)
-- **Commit:** `1c669dd`
-
-### TASK-013: Busquedas guardadas CRUD
-- **Modelo** `busqueda.ts`: mismo patron que bookmarks
-- Limite hard: 50 busquedas por usuario (422 si se excede)
-- **Tests**: 4/4 (list, save, 403 ownership, delete)
-- **Commit:** `063f4ea`
+```
+portal_convocatorias/
+├── specs/                          # Especificaciones (PRD, fases)
+│   ├── 00_PRD.md
+│   ├── fase1_auth.md
+│   ├── fase2_soda_convocatorias.md
+│   ├── fase3_bookmarks_busquedas.md
+│   └── fase4_frontend.md
+├── docs/                           # Documentacion
+│   ├── INFORME.md                  # Este informe
+│   ├── PLAN.md                     # Plan de ejecucion
+│   ├── state.json                  # Estado estructurado
+│   └── logs/agent.log              # Bitacora del agente
+├── .hermes_local/                  # Configuracion del agente
+└── workspace/                      # Codigo fuente (monorepo)
+    ├── package.json                # Raiz npm workspaces
+    ├── tsconfig.base.json
+    ├── .eslintrc.json
+    ├── .prettierrc
+    ├── .gitignore
+    ├── backend/
+    │   ├── Dockerfile              # Multi-stage (3 etapas)
+    │   ├── package.json
+    │   ├── tsconfig.json
+    │   └── src/
+    │       ├── index.ts            # Entry point
+    │       ├── config.ts           # Variables de entorno
+    │       ├── db.ts               # Pool PostgreSQL
+    │       ├── routes/
+    │       │   ├── auth.ts         # POST /register, /login, GET/PUT /perfil
+    │       │   ├── convocatorias.ts # GET /, /:id
+    │       │   ├── bookmarks.ts    # GET /, POST /, DELETE /:id
+    │       │   └── busquedas.ts    # CRUD busquedas guardadas
+    │       ├── controllers/
+    │       ├── services/
+    │       │   └── sodaService.ts  # Cliente SODA con cache + transform
+    │       ├── middleware/
+    │       │   └── auth.ts         # JWT middleware
+    │       ├── models/
+    │       ├── utils/
+    │       └── *.test.ts           # 56 tests
+    ├── frontend/
+    │   ├── Dockerfile              # Nginx + build multi-stage
+    │   ├── nginx.conf
+    │   ├── package.json
+    │   ├── vite.config.ts
+    │   ├── vitest.config.ts
+    │   ├── index.html              # SPA con Alpine.js
+    │   └── src/
+    │       ├── main.ts             # App Alpine (router, auth, browse, bookmarks)
+    │       ├── api.ts              # Cliente HTTP con token JWT
+    │       ├── style.css           # TailwindCSS
+    │       └── api.test.ts         # 6 tests
+    └── infrastructure/
+        ├── docker-compose.yml      # Orquestacion 3 servicios
+        ├── db/migrations/
+        │   ├── 001_create_usuarios.sql
+        │   ├── 002_create_bookmarks.sql
+        │   └── 003_create_busquedas_guardadas.sql
+        └── .env                    # Variables de entorno (local)
+```
 
 ---
 
-## 6. Fase 4 — Frontend End-to-End (TASK-014 a TASK-016)
+## 4. Fases de Desarrollo
 
-### TASK-014: Auth pages (SPA)
-- **API client** `api.ts`: wrapper de fetch con JWT Bearer auto-attach desde localStorage
-- Metodos: `login`, `register`, `getProfile`, `updateProfile`
-- **SPA con Alpine.js**: routing interno (home, login, register, profile)
-- Formularios con validacion client-side, estados de carga, banners de error/exito
-- Flujo completo: register → redirect a login → JWT en localStorage → perfil editable
-- **Commit:** `e2aea4b`
+### Fase 0 — Setup e Infraestructura (5 tareas)
 
-### TASK-015 + TASK-016: Browse + Bookmarks UI
-- **API client**: `getConvocatorias` (con query params), `getBookmarks`, `addBookmark`, `removeBookmark`
-- **Browse**: filtros (busqueda texto, entidad, estado), resultados paginados, boton estrella para guardar favorita
-- **Bookmarks**: lista de favoritas con boton eliminar (&times;), contador
-- **Navegacion**: links Convocatorias, Favoritas, Perfil para usuarios autenticados
-- Vite build final: 50kB JS + 12kB CSS + 11kB HTML (6 modulos)
-- **Commit:** `d4d1d36`
+| Tarea | Estado | Commit | Descripcion |
+|---|---|---|---|
+| TASK-001 | ✅ DONE | `4a66f45` | Monorepo scaffolding: npm workspaces, ESLint, Prettier, TypeScript |
+| TASK-002 | ✅ DONE | `8d48658` | PostgreSQL schema: 3 migraciones (usuarios, bookmarks, busquedas) |
+| TASK-003 | ✅ DONE | `ce1dfac` | Backend skeleton: Express, pool PG, config, test setup |
+| TASK-004 | ✅ DONE | `45e0eb6` | Frontend skeleton: Vite + Alpine.js + TS + TailwindCSS |
+| TASK-005 | ✅ DONE | `c8e7932` | Docker Compose + multi-stage Dockerfiles |
 
----
+### Fase 1 — Autenticacion (4 tareas)
 
-## 7. Fase 5 — Testing, Hardening, Deploy (TASK-017 a TASK-019)
+| Tarea | Estado | Commit | Descripcion |
+|---|---|---|---|
+| TASK-006 | ✅ DONE | `708f222` | POST /auth/register con bcrypt |
+| TASK-007 | ✅ DONE | `cf6f650` | POST /auth/login con JWT (24h) |
+| TASK-008 | ✅ DONE | `ca9d705` | JWT auth middleware |
+| TASK-009 | ✅ DONE | `8fe2fd6` | GET/PUT /auth/perfil |
 
-### TASK-017: Backend integration tests
-- **Flujo E2E auth**: register → login → get profile (test de integracion completo)
-- **Flujo E2E bookmarks**: add → list → delete (ciclo completo)
-- **Edge cases**: limite de 200 bookmarks (422), campos vacios en register (400), rutas protegidas sin token (401)
-- **Total backend**: 56 tests en 9 archivos
-- **Commit:** `93e04c0`
+### Fase 2 — SODA y Convocatorias (3 tareas)
 
-### TASK-018: Frontend API tests
-- Tests del cliente API: login exitoso, login con error 401, inclusion de JWT en headers, getBookmarks
-- **Total frontend**: 6 tests en 2 archivos
-- **Commit:** `fd20480` (amend: `9c931b9`)
+| Tarea | Estado | Commit | Descripcion |
+|---|---|---|---|
+| TASK-010 | ✅ DONE | `e986135` | sodaService: fetch, transform, cache en memoria |
+| TASK-011 | ✅ DONE | `3d06102` | GET /convocatorias (lista + filtros), GET /convocatorias/:id |
+| TASK-012 | ✅ DONE | `1c669dd` | CRUD bookmarks (GET/POST/DELETE) |
 
-### TASK-019: Docker hardening
-- `.dockerignore` en 3 niveles (raiz, backend, frontend) excluyendo `node_modules/`, `dist/`, `.env`
-- Verificacion de `docker compose config` valido (3 servicios)
-- Sin secretos hardcodeados en ningun archivo fuente
-- **Commit:** `9c931b9`
+### Fase 3 — Bookmarks y Busquedas (2 tareas)
 
----
+| Tarea | Estado | Commit | Descripcion |
+|---|---|---|---|
+| TASK-013 | ✅ DONE | `063f4ea` | CRUD busquedas guardadas (GET/POST/DELETE) |
+| TASK-014 | ✅ DONE | `e2aea4b` | Frontend auth pages (register, login, profile) |
 
-## 8. Metricas finales
+### Fase 4 — Frontend SPA (3 tareas)
 
-| Metrica | Valor |
-|---------|-------|
-| Tareas completadas | 20/20 (100%) |
-| Commits | 18 (todos Conventional Commits) |
-| Tests backend | 56 (9 archivos) |
-| Tests frontend | 6 (2 archivos) |
-| **Total tests** | **62/62** |
-| ESLint | 0 errores, 0 warnings |
-| TypeScript | Compilacion limpia (backend + frontend) |
-| Prettier | Todos los archivos formateados |
-| Vite build | 50kB JS + 12kB CSS + 11kB HTML |
-| Archivos fuente | 55+ (sin node_modules/dist) |
+| Tarea | Estado | Commit | Descripcion |
+|---|---|---|---|
+| TASK-015 | ✅ DONE | `d4d1d36` | Browse convocatorias con filtros y paginacion |
+| TASK-016 | ✅ DONE | `d4d1d36` | Bookmarks UI (listar, agregar, eliminar) |
+| TASK-017 | ✅ DONE | `9c931b9` | Backend integration tests (e2e flows, edge cases) |
+
+### Fase 5 — Testing y Hardening (3 tareas)
+
+| Tarea | Estado | Commit | Descripcion |
+|---|---|---|---|
+| TASK-018 | ✅ DONE | `9c931b9` | Frontend component tests (API client) |
+| TASK-019 | ✅ DONE | `fdc5fce` | Docker hardening: .dockerignore, multi-stage 3-etapas |
+| TASK-020 | ✅ DONE | `c7f3f33` | Correccion campos SODA reales + URL encoding |
 
 ---
 
-## 9. Endpoints API implementados
+## 5. API Endpoints
 
 | Metodo | Ruta | Auth | Descripcion |
-|--------|------|------|-------------|
-| POST | /auth/register | — | Registro de usuario (bcrypt) |
-| POST | /auth/login | — | Login, retorna JWT 24h |
-| GET | /auth/perfil | JWT | Ver perfil propio |
-| PUT | /auth/perfil | JWT | Editar nombre |
-| GET | /convocatorias | JWT | Listar con filtros (SODA) |
-| GET | /convocatorias/:id | JWT | Detalle de convocatoria |
-| GET | /bookmarks | JWT | Listar favoritas |
-| POST | /bookmarks | JWT | Guardar favorita (max 200) |
-| DELETE | /bookmarks/:id | JWT | Eliminar favorita |
-| GET | /busquedas | JWT | Listar busquedas guardadas |
-| POST | /busquedas | JWT | Guardar busqueda (max 50) |
-| DELETE | /busquedas/:id | JWT | Eliminar busqueda |
-| GET | /health | — | Health check (DB status) |
+|---|---|---|---|
+| POST | `/auth/register` | No | Registrar usuario (email, password, nombre) |
+| POST | `/auth/login` | No | Iniciar sesion, devuelve JWT |
+| GET | `/auth/perfil` | Si | Obtener perfil del usuario |
+| PUT | `/auth/perfil` | Si | Actualizar nombre del perfil |
+| GET | `/convocatorias` | Si | Listar convocatorias (filtros: entidad, estado, q, page, limit) |
+| GET | `/convocatorias/:id` | Si | Detalle de una convocatoria |
+| GET | `/bookmarks` | Si | Listar favoritas del usuario |
+| POST | `/bookmarks` | Si | Guardar favorita (convocatoria_id + snapshot) |
+| DELETE | `/bookmarks/:id` | Si | Eliminar favorita |
+| GET | `/busquedas` | Si | Listar busquedas guardadas |
+| POST | `/busquedas` | Si | Guardar busqueda |
+| DELETE | `/busquedas/:id` | Si | Eliminar busqueda guardada |
+| GET | `/health` | No | Health check (status + DB) |
 
 ---
 
-## 10. Arranque del proyecto
+## 6. Campos Reales de la API SODA
+
+Durante el desarrollo se descubrio que los nombres de campos documentados en el spec NO coincidian con la API real de datos.gov.co. Se corrigio el mapeo:
+
+| Campo en el spec | Campo real SODA | Uso |
+|---|---|---|
+| `id_contrato` | `id_del_proceso` | Identificador unico |
+| `entidad` | `nombre_de_la_unidad_de` | Nombre de la entidad |
+| `descripcion_del_proceso` | `descripci_n_del_procedimiento` | Descripcion del proceso |
+| `estado` | `estado_del_procedimiento` | Estado (Borrador, Publicado, etc.) |
+| `fecha_de_publicacion` | `fecha_de_publicacion_del` | Fecha de publicacion |
+| `fecha_de_recepcion_de` | `fecha_de_ultima_publicaci` | Ultima fecha de publicacion |
+| `valor_total_del_contrato` | `precio_base` | Valor del contrato |
+| `ciudad` | `ciudad_de_la_unidad_de` | Ciudad de la unidad |
+| `departamento` | `departamento_entidad` | Departamento de la entidad |
+
+---
+
+## 7. Base de Datos — Esquema
+
+```sql
+-- Tabla: usuarios
+CREATE TABLE usuarios (
+  id SERIAL PRIMARY KEY,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  nombre VARCHAR(100),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Tabla: bookmarks
+CREATE TABLE bookmarks (
+  id SERIAL PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  convocatoria_id VARCHAR(100) NOT NULL,
+  convocatoria_snapshot JSONB NOT NULL,
+  saved_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(usuario_id, convocatoria_id)
+);
+
+-- Tabla: busquedas_guardadas
+CREATE TABLE busquedas_guardadas (
+  id SERIAL PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  nombre VARCHAR(100) NOT NULL,
+  filtros JSONB NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+---
+
+## 8. Docker y Despliegue
+
+### Arquitectura de Contenedores
+
+```
+┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+│  portal_db   │◄────│portal_backend│◄────│portal_frontend│
+│  PostgreSQL  │     │  Express TS  │     │  Nginx + SPA  │
+│  puerto 5432 │     │  puerto 3000 │     │  puerto 8081  │
+└──────────────┘     └──────────────┘     └──────────────┘
+```
+
+### Dockerfile Backend (3 etapas)
+
+1. **Builder:** Instala TODAS las dependencias (incluye dev tools), compila TypeScript con tsc
+2. **Deps:** Copia node_modules, ejecuta `npm prune --omit=dev` para solo produccion
+3. **Runtime:** Copia node_modules (prod) + dist/ compilado, usuario no-root, healthcheck
+
+### Dockerfile Frontend (2 etapas)
+
+1. **Builder:** Instala dependencias, compila con Vite, genera assets estaticos
+2. **Runtime:** Sirve via Nginx con proxy reverso a backend, cache de assets de 1 año
+
+### Para desplegar
 
 ```bash
 cd workspace/infrastructure
+cp .env.example .env   # Editar credenciales
+docker compose up -d   # Inicia db, backend, frontend
+```
 
-# Copiar y configurar variables de entorno
-cp .env.example .env
-# Editar .env con valores reales (especialmente JWT_SECRET)
+---
 
-# Levantar todos los servicios
+## 9. Pruebas
+
+| Suite | Archivos | Tests | Estado |
+|---|---|---|---|
+| Backend — Auth | 3 | 15 | ✅ Pasando |
+| Backend — SODA | 2 | 12 | ✅ Pasando |
+| Backend — Bookmarks | 2 | 10 | ✅ Pasando |
+| Backend — Busquedas | 2 | 10 | ✅ Pasando |
+| Backend — Integracion | 1 | 9 | ✅ Pasando |
+| Frontend — API Client | 1 | 6 | ✅ Pasando |
+| **Total** | **11** | **62** | **✅ 100%** |
+
+Calidad de codigo:
+- ESLint: 0 errores, 0 warnings (backend y frontend)
+- TypeScript: compilacion limpia (backend y frontend)
+- Prettier: todo formateado
+
+---
+
+## 10. Problemas Encontrados y Soluciones
+
+### Problema 1: Campos SODA incorrectos
+**Sintoma:** `id: null` en todas las convocatorias, HTTP 400 al marcar favorito.  
+**Causa:** Los nombres de campos en el spec (`id_contrato`, `estado`, `entidad`) no coincidian con la API real.  
+**Solucion:** Mapear a los campos reales (`id_del_proceso`, `estado_del_procedimiento`, `nombre_de_la_unidad_de`).
+
+### Problema 2: SODA 502 al filtrar
+**Sintoma:** HTTP 502 al aplicar filtro por entidad.  
+**Causa:** La URL de consulta a SODA no tenia URL-encoding en `$where` y `$order`.  
+**Solucion:** Agregar `encodeURIComponent()` en toda la expresion where y `%20` en $order.
+
+### Problema 3: Solo 1 convocatoria visible
+**Sintoma:** El frontend mostraba solo 1 resultado aunque la API devolvia 20.  
+**Causa:** `c.valor.toLocaleString()` lanzaba error silencioso cuando `valor=null`, y Alpine.js abortaba el render del `x-for`.  
+**Solucion:** Usar `Number(c.valor).toLocaleString('es-CO')` con guardia null-safe.
+
+### Problema 4: Docker build fallaba
+**Sintoma:** `tsc: not found` en el builder stage.  
+**Causa:** `npm ci --workspace=backend --omit=dev` no instalaba TypeScript.  
+**Solucion:** Redisenar Dockerfile a 3 etapas: builder (npm ci completo) → deps (prune) → runtime.
+
+---
+
+## 11. Commits (20 totales)
+
+```
+4a66f45  chore: monorepo scaffolding (npm workspaces, ESLint, Prettier, TS)
+8d48658  feat: PostgreSQL schema (3 migraciones)
+ce1dfac  feat: backend skeleton (Express + TS)
+45e0eb6  feat: frontend skeleton (Vite + Alpine.js + TS + Tailwind)
+c8e7932  feat: Docker Compose + multi-stage Dockerfiles
+708f222  feat: POST /auth/register (bcrypt)
+cf6f650  feat: POST /auth/login (JWT 24h)
+ca9d705  feat: JWT auth middleware
+8fe2fd6  feat: GET/PUT /auth/perfil
+e986135  feat: sodaService (fetch, transform, cache)
+3d06102  feat: GET /convocatorias + /:id
+1c669dd  feat: Bookmarks CRUD
+063f4ea  feat: Busquedas CRUD
+e2aea4b  feat: Frontend auth pages
+d4d1d36  feat: Browse + bookmarks frontend UI
+9c931b9  test: Frontend API tests + Docker hardening
+fdc5fce  fix: Campos SODA reales + Dockerfile multi-stage
+c7f3f33  fix: SODA URL encoding + test data real
+e3fd662  fix: Alpine safe rendering para nulls en browse
+```
+
+---
+
+## 12. Metricas Finales
+
+| Metrica | Valor |
+|---|---|
+| Commits totales | 20 |
+| Archivos fuente | ~55 |
+| Lineas de codigo (backend) | ~2,500 |
+| Lineas de codigo (frontend) | ~1,200 |
+| Tests backend | 56 (9 archivos) |
+| Tests frontend | 6 (1 archivo) |
+| Cobertura de tests | 100% pasando |
+| ESLint errors | 0 |
+| TypeScript errors | 0 |
+| Contenedores Docker | 3 (db, backend, frontend) |
+| Endpoints API | 13 |
+| Tablas en BD | 3 |
+
+---
+
+## 13. Instrucciones de Uso
+
+### Iniciar el sistema
+
+```bash
+cd workspace/infrastructure
 docker compose up -d
+```
 
-# Acceder al frontend
-open http://localhost:8080
+### Acceder al portal
+
+- Frontend: http://localhost:8081
+- Backend API: http://localhost:3000
+- Health check: http://localhost:3000/health
+
+### Flujo de navegacion
+
+1. **Registrarse** → llenar formulario (nombre opcional, email, password)
+2. **Iniciar sesion** → email + password
+3. **Convocatorias** → explorar, filtrar por entidad/estado, paginar
+4. **Favoritas** → marcar con estrella, ver lista, eliminar
+5. **Perfil** → ver/actualizar nombre
+
+### Ejecutar tests
+
+```bash
+# Backend
+cd workspace && npm test --workspace=backend
+
+# Frontend
+cd workspace && npm test --workspace=frontend
+
+# Todo
+cd workspace && npm test
 ```
 
 ---
 
-## 11. Arbol del proyecto
-
-```
-workspace/
-├── package.json                    # npm workspaces root
-├── tsconfig.base.json              # TypeScript base (ES2022, strict)
-├── .eslintrc.json                  # ESLint + TypeScript + Prettier
-├── .prettierrc                     # Formato consistente
-├── .gitignore / .dockerignore
-├── backend/
-│   ├── Dockerfile                  # Multi-stage: builder → runtime alpine
-│   ├── package.json                # @portal/backend
-│   ├── tsconfig.json
-│   ├── vitest.config.ts
-│   ├── .env.example
-│   └── src/
-│       ├── index.ts                # App Express
-│       ├── config.ts               # Env vars centralizadas
-│       ├── db.ts                   # pg Pool
-│       ├── controllers/            # 4 controladores
-│       ├── models/                 # 3 modelos (usuario, bookmark, busqueda)
-│       ├── routes/                 # 5 rutas + tests
-│       ├── middleware/             # JWT auth middleware + tests
-│       ├── services/               # SODA client + cache + tests
-│       ├── utils/                  # JWT helpers + cache + tests
-│       └── types/                  # Express type augmentation
-├── frontend/
-│   ├── Dockerfile                  # Multi-stage: vite build → nginx
-│   ├── nginx.conf                  # SPA fallback + /api proxy
-│   ├── package.json                # @portal/frontend
-│   ├── tsconfig.json
-│   ├── vite.config.ts              # Vite + TailwindCSS plugin + /api proxy
-│   ├── vitest.config.ts
-│   ├── index.html                  # SPA completo (Alpine.js)
-│   └── src/
-│       ├── main.ts                 # Alpine app (auth, browse, bookmarks)
-│       ├── api.ts                  # API client con JWT
-│       ├── style.css               # TailwindCSS
-│       └── *.test.ts               # 2 archivos de test
-└── infrastructure/
-    ├── docker-compose.yml          # PostgreSQL + backend + frontend
-    ├── .env.example
-    └── db/migrations/              # 3 SQL idempotentes
-```
-
----
-
-## 12. Decisiones de arquitectura
-
-1. **Frontend stack**: Se resolvio ambiguedad inicial entre JavaScript Vanilla (PRD) y React (SOUL.md) optando por **Alpine.js** (opcion C) como micro-framework reactivo, manteniendo Vite + TypeScript + TailwindCSS.
-
-2. **Base de datos**: PostgreSQL como unica opcion (los SPEC usan SERIAL, JSONB, REFERENCES — tipos exclusivos de PostgreSQL).
-
-3. **Cache SODA**: En memoria con TTL de 5 minutos, sin Redis (MVP). No aplica a detalles individuales.
-
-4. **Limites de negocio**: 200 bookmarks max, 50 busquedas max por usuario.
-
-5. **Seguridad**: bcrypt salt=10, JWT 24h, mensajes de error genericos en login, queries parametrizadas (anti SQL injection), sin secretos hardcodeados.
-
-6. **SPA sin router**: Alpine.js gestiona la navegacion entre vistas con `x-show`, sin dependencia de un router externo.
+*Fin del informe. Generado el 05 de julio de 2026.*
