@@ -3,7 +3,7 @@
 > **Proyecto:** portal_convocatorias  
 > **Fecha del informe:** 05 de julio de 2026  
 > **Arquitecto/Orquestador:** Hermes Agent (Spec-Driven Development)  
-> **Repositorio:** https://github.com/[...]/portal_convocatorias  
+> **Repositorio:** https://github.com/abelisario/portal_convocatorias  
 > **Rama principal:** `main`  
 > **Commits totales:** 20
 

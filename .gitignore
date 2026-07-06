@@ -1,2 +1,5 @@
 .env
-.hermes_local/
+!.hermes_local/
+.hermes_local/*
+!.hermes_local/.env.example
+!.hermes_local/SOUL.md
